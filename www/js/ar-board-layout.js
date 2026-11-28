@@ -4,7 +4,36 @@ const names = new Set(ARABIC_EDUCATIONAL_BOARDS);
 
 export function adjustArabicBoardPanels(placed, layers) {
   if (window.__tsuki_lang !== 'ar') return placed;
+  const shifts = new Map();
+  const groupShifts = new Map();
+  for (const layer of layers) {
+    if (!names.has(String(layer.image || '').toUpperCase()) || !layer.ready || layer.parent >= 0) continue;
+    const at = placed.get(layer);
+    if (!at) continue;
+    const pivotX = (at.pivot?.[0] || 0) * at.zx;
+    const centre = at.x - pivotX;
+    const W = (layer.ready.nw || 1892) * 1.5 * at.zx;
+    const rightEdge = centre + W / 2;
+    const rightInk = centre + W * 0.47;
+    let shiftX = 0;
+    if (W <= 1880) {
+      shiftX = 960 - centre;
+    } else if (rightInk > 1900) {
+      shiftX = Math.max(1920 - rightEdge, 1900 - rightInk);
+    }
+    if (Math.abs(shiftX) > 1) {
+      shifts.set(layer, shiftX);
+      if (at.clip?.group && !groupShifts.has(at.clip.group)) {
+        groupShifts.set(at.clip.group, shiftX);
+      }
+    }
+  }
+  for (const [layer, at] of placed) {
+    const dx = shifts.get(layer) ?? (at.clip?.group ? groupShifts.get(at.clip.group) : 0);
+    if (dx) placed.set(layer, { ...at, x: at.x + dx });
+  }
   const panels = new Map();
+  const rectMap = new Map();
   // Linked reveal layers carry the current board's placement. Prefer the top
   // visible board when a fade has both the old and new reveal on the same panel.
   for (const layer of [...layers].sort((a, b) => b.z - a.z)) {
@@ -15,18 +44,27 @@ export function adjustArabicBoardPanels(placed, layers) {
     // Board ink is mirrored about x=945 in its 1892px texture (the edited
     // interior spans x=110..1780). Stored-image pixels render at 1.5 * zoom.
     const pivotX = (at.pivot?.[0] || 0) * at.zx;
-    const centre = at.x - pivotX - 1.5 * at.zx;
-    const horizontalPadding = 32, verticalPadding = 18;
-    panels.set(clip.group, {
+    const shiftX = shifts.get(layer) || 0;
+    const origCentre = at.x - shiftX - pivotX - 1.5 * at.zx;
+    const isFullWidthClip = width >= 1920;
+    const isFullBoardClip = isFullWidthClip || (width >= 1200 && height >= 900);
+    const horizontalPadding = !clip.border && !clip.frame && height >= 800 ? 160 : (width < 600 ? 110 : 32), verticalPadding = 18;
+    const nextClip = {
       ...clip,
-      rect: [2 * centre - x - width - horizontalPadding, y - verticalPadding,
-        width + 2 * horizontalPadding, height + 2 * verticalPadding],
-      rot: -(clip.rot || 0),
-    });
+      rect: isFullWidthClip
+        ? [x, y, width, height]
+        : isFullBoardClip
+          ? [x + shiftX, y, width, height]
+          : [2 * origCentre - x - width - horizontalPadding + shiftX, y - verticalPadding,
+             width + 2 * horizontalPadding, height + 2 * verticalPadding],
+      rot: isFullBoardClip ? (clip.rot || 0) : -(clip.rot || 0),
+    };
+    panels.set(clip.group, nextClip);
+    if (!isFullBoardClip) rectMap.set(`${x},${y},${width},${height}`, nextClip);
   }
   for (const [layer, at] of placed) {
-    const replacement = at.clip && panels.get(at.clip.group);
-    if (replacement) placed.set(layer, { ...at, clip: replacement });
+    const replacement = at.clip && (panels.get(at.clip.group) || rectMap.get(at.clip.rect.join(',')));
+    if (replacement) placed.set(layer, { ...at, clip: { ...at.clip, rect: replacement.rect, rot: replacement.rot } });
   }
   return placed;
 }
