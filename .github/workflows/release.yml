@@ -66,14 +66,9 @@ jobs:
           echo "archive=$ARCHIVE" >> "$GITHUB_ENV"
 
       - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CUSTOM_NOTES: ${{ github.event.inputs.notes }}
-        run: |
-          NOTES="$CUSTOM_NOTES"
-          if [ -z "$NOTES" ]; then
-            NOTES="تحديث باتش التعريب الرسمي (${{ steps.ver.outputs.version }}). فك الضغط وانقل مجلد \`www\` إلى مجلد \`resources\` داخل اللعبة."
-          fi
-          gh release create "${{ steps.ver.outputs.version }}" "$ARCHIVE" \
-            --title "Tsukihime Arabic ${{ steps.ver.outputs.version }}" \
-            --notes "$NOTES"
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.version }}
+          name: Tsukihime Arabic ${{ steps.ver.outputs.version }}
+          body: ${{ github.event.inputs.notes || format('تحديث باتش التعريب الرسمي ({0}). فك الضغط وانقل مجلد www إلى مجلد resources داخل اللعبة.', steps.ver.outputs.version) }}
+          files: ${{ env.archive }}
