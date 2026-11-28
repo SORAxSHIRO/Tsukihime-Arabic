@@ -1,0 +1,79 @@
+name: Build & Publish Arabic Patch Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "رقم الإصدار اختياري"
+        required: false
+        default: ""
+      notes:
+        description: "ملاحظات الإصدار"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Calculate next version
+        id: ver
+        run: |
+          git fetch --tags --force
+          NEXT_VER=$(python3 - << 'EOF'
+          import os, re, subprocess
+
+          manual = os.environ.get("INPUT_VERSION", "").strip()
+          if manual:
+              print(manual if manual.upper().startswith("V") else f"V{manual}")
+              raise SystemExit(0)
+
+          tags = subprocess.check_output(["git", "tag"], text=True).splitlines()
+          max_tenths = 12
+          for t in tags:
+              m = re.match(r"^[vV](\d+)\.(\d+)$", t.strip())
+              if m:
+                  val = int(m.group(1)) * 10 + int(m.group(2))
+                  if val > max_tenths:
+                      max_tenths = val
+
+          nxt = 13 if max_tenths < 13 else max_tenths + 1
+          print(f"V{nxt // 10}.{nxt % 10}")
+          EOF
+          )
+          echo "version=$NEXT_VER" >> "$GITHUB_OUTPUT"
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+
+      - name: Install RAR
+        run: |
+          sudo add-apt-repository -y multiverse || true
+          sudo apt-get update
+          sudo apt-get install -y rar
+
+      - name: Pack www into RAR
+        run: |
+          ARCHIVE="Tsukihime-Arabic-${{ steps.ver.outputs.version }}.rar"
+          rar a -r -m5 "$ARCHIVE" www
+          echo "archive=$ARCHIVE" >> "$GITHUB_ENV"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CUSTOM_NOTES: ${{ github.event.inputs.notes }}
+        run: |
+          NOTES="$CUSTOM_NOTES"
+          if [ -z "$NOTES" ]; then
+            NOTES="تحديث باتش التعريب الرسمي (${{ steps.ver.outputs.version }}). فك الضغط وانقل مجلد \`www\` إلى مجلد \`resources\` داخل اللعبة."
+          fi
+          gh release create "${{ steps.ver.outputs.version }}" "$ARCHIVE" \
+            --title "Tsukihime Arabic ${{ steps.ver.outputs.version }}" \
+            --notes "$NOTES"
