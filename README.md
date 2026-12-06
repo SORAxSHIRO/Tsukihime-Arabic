@@ -67,8 +67,12 @@
 
 ## التحميل والتشغيل (Android و PC)
 
-1. حمّل نسخة **Android** أو **PC** من الرابط التالي:  
-   **[تحميل النسخ الجاهزة (Android & PC) من MEGA](https://mega.nz/folder/dlEyVL6T#w0FFnfem5ZOS233AFBQ4Ug)**
+1. حمّل نسخة **Android** أو **PC** من الروابط التالية:
+   - **نسخة 1.6 (مستحسن — MediaFire):**
+     - **[تحميل نسخة Android (1.6)](https://www.mediafire.com/file/l7z33l5342frsmh/Tsukihime-Arabic-V1.6.apk/file)**
+     - **[تحميل نسخة PC (1.6)](https://www.mediafire.com/file/wwsiymxsx1hvjo1/Tsukihime-Arabic-V1.6-win-x64.zip/file)**
+   - **نسخة 1.0 (MEGA):**
+     - **[تحميل النسخ الجاهزة (Android & PC - 1.0) من MEGA](https://mega.nz/folder/dlEyVL6T#w0FFnfem5ZOS233AFBQ4Ug)**
 2. كلا النسختين **معرّبتان بشكل جاهز** وتدعمان **التحديث التلقائي للتعريب** مباشرة، فلا تحتاج إلى تحميل ملفات التعريب أو نقلها يدويًا.
 3. شغّل اللعبة واستمتع. 
 
